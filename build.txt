@@ -1,0 +1,108 @@
+Build a full-stack AI recruitment agent called "AgentHire" using Next.js 14 (App Router), TypeScript, and Tailwind CSS. Deploy target is Vercel free tier.
+
+## Core Concept
+Candidates store their full CV/credentials once in Terminal 3 Network (T3N) via T3 ADK. An AI agent (powered by GLM-5) then applies for jobs and shares only verified, selective-disclosure credentials with employers — passport, address, and full PII are never exposed. Employers receive only the verified claims they're authorized to see.
+
+## Tech Stack
+- Next.js 14 App Router + TypeScript
+- Tailwind CSS + shadcn/ui
+- T3 ADK: npm install @terminal3/adk (TypeScript SDK)
+- GLM-5 API for resume parsing + interview question generation (model: glm-4-flash)
+- T3N Verifiable Credentials (VCs) for selective disclosure
+- T3N sandbox test tokens (no real credentials needed for testing)
+- Vercel for hosting (free tier)
+
+## Pages & Features
+
+### 1. Landing Page (/)
+- Dark navy (#050d1a) background with electric blue (#3b82f6) accents
+- Hero: "Your Agent Applies. Your Privacy Stays."
+- Split visual: left = candidate vault (what's stored), right = what employer sees (only verified claims)
+- Animated redaction effect: full CV → only verified badges visible to employer
+- Two CTAs: "I'm a Candidate" and "I'm an Employer"
+
+### 2. Candidate Dashboard (/candidate)
+Split-screen layout:
+- LEFT PANEL "Your T3N Vault":
+  - Profile section: name, photo, T3N DID
+  - Stored credentials list: Education VC, Work History VC, Skills VC, ID Document (shown as locked icon)
+  - "Add Credential" button — form to input credential data, stored via client.maps
+  - Each credential has a toggle: "Share with employers" (selective disclosure setting)
+  
+- RIGHT PANEL "Agent Activity Feed":
+  - Live scrolling log of agent actions with timestamps
+  - Example entries:
+    - "🔍 Found 3 matching jobs for your profile"
+    - "📋 Preparing application for Flutterwave Senior Engineer role"
+    - "🔐 Submitting verified Education VC to employer via T3N"
+    - "🚫 Withholding: Passport, Home Address, Date of Birth"
+    - "✅ Application submitted — employer received 3 verified claims"
+  - Status badges: Pending / Submitted / Interview Scheduled
+
+### 3. Job Application Flow (/candidate/apply)
+- Search bar: "Find jobs matching my profile"
+- GLM-5 parses stored CV data and matches to job description
+- Agent generates a tailored cover letter (shown to candidate for review)
+- Credential disclosure selector: checkboxes for which VCs to share
+- "Authorize Agent to Apply" button → T3 ADK executeBusinessContract()
+- Animated sequence: "Agent submitting application... Credentials being verified... Employer notified"
+
+### 4. Employer Dashboard (/employer)
+- Dark card layout showing received applications
+- Each application card shows ONLY:
+  - Candidate alias (not real name unless candidate chose to share)
+  - Verified credential badges: ✓ BSc Computer Science (verified), ✓ 3 years experience (verified)
+  - Red lock icons for withheld data: 🔒 Full Name, 🔒 Address, 🔒 ID Number
+  - "Request More Info" button (sends request back through T3N to candidate)
+  - AI-generated interview questions based on verified skills (GLM-5 powered)
+
+### 5. Credential Verification Page (/verify/[vcId])
+- Public page to verify any issued VC
+- Shows: issuer DID, credential type, issuance date, verification status
+- Does NOT show underlying private data
+
+## Agent Logic (/lib/agent.ts)
+- T3 ADK client initialization with wallet
+- client.tenant.claim() for both candidate and employer tenants
+- client.maps for storing CV data encrypted in T3N
+- Issue VCs for education, work history, skills using T3N VC system
+- GLM-5 call for: resume parsing, job matching, cover letter generation, interview question generation
+- client.contracts.execute() for selective disclosure during application
+- Audit trail: every data access logged to T3N immutable logs
+
+## GLM-5 Integration (/lib/glm.ts)
+- Endpoint: https://open.bigmodel.cn/api/paas/v4/chat/completions
+- Model: glm-4-flash
+- API key from: NEXT_PUBLIC_GLM_API_KEY
+- Three agent functions:
+  1. parseResume(rawText) → structured JSON of skills, education, experience
+  2. matchJobs(profile, jobDescription) → compatibility score + reasoning
+  3. generateInterviewQuestions(verifiedSkills, jobRole) → array of 5 questions
+  4. generateCoverLetter(profile, jobDescription) → cover letter string
+
+## Design System
+- Background: #050d1a (deep navy)
+- Primary accent: #3b82f6 (electric blue)
+- Success/verified: #10b981 (green)
+- Withheld/locked: #ef4444 (red)
+- Glass cards: bg-white/5 backdrop-blur-xl border border-white/10
+- Font: Inter
+- Key animation: "redaction effect" — credential items slide in then blur/block out the private fields
+- Framer Motion for agent activity feed scroll
+- Mobile responsive
+
+## The "Privacy Moment" (most important UX)
+When an application is submitted, show a full-screen cinematic animation:
+- Candidate's full CV visible on left
+- T3N shield logo in center with pulsing animation
+- Employer's view on right — fields redacting one by one in real time
+- Text: "Your agent is applying. Your identity is protected."
+- This should be the most memorable 3 seconds of the demo video
+
+## Environment Variables
+NEXT_PUBLIC_GLM_API_KEY=
+T3_WALLET_PRIVATE_KEY=
+T3_RPC_URL=
+NEXT_PUBLIC_APP_URL=
+
+Generate all files including: app layout, all pages, /lib/agent.ts, /lib/glm.ts, /components/AgentFeed.tsx, /components/VaultPanel.tsx, /components/CredentialBadge.tsx, /components/PrivacyAnimation.tsx, tailwind.config.ts, and a complete README.md with T3 ADK setup steps, how to claim sandbox tokens, and how to deploy to Vercel.
